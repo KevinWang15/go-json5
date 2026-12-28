@@ -60,6 +60,15 @@ func (d *decoder) decodeValue(rv reflect.Value) error {
 		return d.token.Value.(error)
 	}
 
+	// Decode null into the pointer itself so it can clear an existing value.
+	// For other values, reuse the pointee or allocate one for this element.
+	if rv.Kind() == reflect.Ptr && d.token.Type != tokenNull {
+		if rv.IsNil() {
+			rv.Set(reflect.New(rv.Type().Elem()))
+		}
+		rv = rv.Elem()
+	}
+
 	switch d.token.Type {
 	case tokenNull:
 		return d.decodeNull(rv)
